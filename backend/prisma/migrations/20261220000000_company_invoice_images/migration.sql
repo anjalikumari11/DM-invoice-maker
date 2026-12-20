@@ -1,0 +1,3 @@
+ALTER TABLE `CompanySettings`
+ADD COLUMN `logoImage` MEDIUMTEXT NULL,
+ADD COLUMN `signatureImage` MEDIUMTEXT NULL;
