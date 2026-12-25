@@ -1,3 +1,4 @@
 
 backend/generated/
 node_modules
+.neon

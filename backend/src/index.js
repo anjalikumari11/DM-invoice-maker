@@ -225,7 +225,7 @@ app.put('/api/invoices/:id', auth, editable, async (req, res) => {
         const intra = d.gstMode ? d.gstMode === 'CGST_SGST' : Boolean(company?.stateCode && d.buyerStateCode && company.stateCode === d.buyerStateCode);
         const calc = calculateInvoice(d.items, intra, company?.roundOff ?? true, d.oldBatteryLess || 0);
         const result = await db.$transaction(async tx => {
-            await tx.$queryRaw`SELECT id FROM Invoice WHERE id = ${req.params.id} FOR UPDATE`;
+            await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "id" = ${req.params.id} FOR UPDATE`;
             const old = await tx.invoice.findUnique({ where: { id: req.params.id }, include: { items: true } });
             if (!old || old.documentStatus !== DocumentStatus.DRAFT) return null;
             const updated = await tx.invoice.update({ where: { id: old.id }, data: { buyerName: d.buyerName, buyerGstin: d.buyerGstin, billingAddress: d.billingAddress, shippingAddress: d.shippingAddress, buyerState: d.buyerState, buyerStateCode: d.buyerStateCode, placeOfSupply: d.placeOfSupply, paymentTerms: d.paymentTerms, paymentMethod: d.paymentMethod, transactionDate: d.transactionDate ? new Date(d.transactionDate) : undefined, supplyDate: d.supplyDate ? new Date(d.supplyDate) : null, vehicleNumber: d.vehicleNumber, gstMode: d.gstMode, oldBatteryLess: d.oldBatteryLess || 0, updatedById: req.user.id, ...calc, items: { deleteMany: {}, create: calc.items } }, include: { items: true } });
@@ -271,7 +271,7 @@ app.post('/api/invoices/:id/finalize', auth, admin, async (req, res) => {
             return res.status(409).json({ error: 'Cancelled invoices cannot be finalized.' });
         if (invoice.documentStatus === DocumentStatus.DRAFT) {
             invoice = await db.$transaction(async tx => {
-                await tx.$queryRaw`SELECT id FROM Invoice WHERE id = ${invoice.id} FOR UPDATE`;
+                await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "id" = ${invoice.id} FOR UPDATE`;
                 const current = await tx.invoice.findUnique({ where: { id: invoice.id } });
                 if (current.documentStatus !== DocumentStatus.DRAFT) return tx.invoice.findUnique({ where: { id: current.id }, include: { items: true, documents: true } });
                 const day = businessDate(), year = financialYear(day), prefix = (await tx.companySettings.findUnique({ where: { id: 1 } }))?.invoicePrefix || 'DM';
